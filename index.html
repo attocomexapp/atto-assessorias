@@ -174,13 +174,18 @@ window.__fbmods={initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPass
 window.dispatchEvent(new Event('fbready'));
 </script>
 <style>
-#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#login{position:fixed;inset:0;z-index:50;background:#f4f3ef;color:#1d1d1d;display:flex;align-items:center;justify-content:center;padding:24px}
 #login[hidden]{display:none}
-#login form{width:min(380px,100%);display:grid;gap:14px}
-#login h1{font-size:22px;font-weight:500;margin:0 0 6px}#login h1 span{color:var(--mut)}
-#login label{display:grid;gap:5px;font-size:13px;color:var(--mut)}#login input{width:100%}
-#login .err{color:var(--o);font-size:13px;min-height:18px}
-#login .lk{background:none;border:0;color:var(--mut);font-weight:400;font-size:13px;min-height:0;padding:4px 0;text-align:left;text-decoration:underline}
+#login form{width:min(320px,100%);display:grid;gap:18px}
+#login h1{font-family:Georgia,"Times New Roman",serif;font-size:40px;font-weight:400;letter-spacing:-.5px;margin:0;color:#1d1d1d;line-height:1}
+#login .sub{font-size:14px;color:#7a7a76;margin:-10px 0 10px}
+#login label{display:grid;gap:4px;font-size:12px;color:#7a7a76}
+#login input{width:100%;background:transparent;border:0;border-bottom:1px solid #c9c7c0;border-radius:0;padding:8px 0;font-size:15px;color:#1d1d1d;outline:none;box-shadow:none;min-height:0}
+#login input:focus{border-bottom-color:#1d1d1d}
+#login .err{color:#a32d2d;font-size:13px;min-height:18px;margin:-6px 0 -6px}
+#login .pri{background:#1d1d1d;color:#fff;border:0;border-radius:8px;min-height:44px;font-size:15px;font-weight:500;cursor:pointer}
+#login .pri:hover{background:#3a3a3a}
+#login .lk{background:none;border:0;color:#7a7a76;font-weight:400;font-size:13px;min-height:0;padding:0;text-align:left;text-decoration:underline;cursor:pointer}
 #bSair{min-height:36px;padding:6px 10px;font-size:13px;color:var(--mut)}
 </style>
 <script>
@@ -192,7 +197,7 @@ let F,auth,fs,cur=null;
 const ready=new Promise(r=>{if(window.__fbmods)r();else addEventListener('fbready',()=>r(),{once:true})});
 function loginUI(){let el=document.getElementById('login');if(el)return el;
  el=document.createElement('div');el.id='login';el.hidden=true;
- el.innerHTML=`<form id="fLogin"><h1>Atto <span>· Assessorias</span></h1><label>E-mail<input type="email" name="email" autocomplete="username" required></label><label>Senha<input type="password" name="senha" autocomplete="current-password" required></label><div class="err" id="lErr"></div><button class="pri" type="submit">Entrar</button><button type="button" class="lk" id="lEsq">Esqueci a senha</button></form>`;
+ el.innerHTML=`<form id="fLogin"><h1>Atto</h1><p class="sub">Controle de assessorias</p><label>E-mail<input type="email" name="email" autocomplete="username" required></label><label>Senha<input type="password" name="senha" autocomplete="current-password" required></label><div class="err" id="lErr"></div><button class="pri" type="submit">Entrar</button><button type="button" class="lk" id="lEsq">Esqueci a senha</button></form>`;
  document.body.appendChild(el);
  const msg=c=>({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'E-mail ou senha incorretos.','auth/user-not-found':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/too-many-requests':'Muitas tentativas. Aguarde alguns minutos.','auth/network-request-failed':'Sem conexão com a internet.'}[c]||'Não foi possível entrar. Tente de novo.');
  el.querySelector('#fLogin').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);el.querySelector('#lErr').textContent='';
@@ -571,7 +576,7 @@ function vRank(){
 }
 
 /* ===== Área pessoal: atividades e plano de conteúdo (só a dona vê) ===== */
-let uid=null,PRIV=null,AT=[],PL={},PMETA=null,loadedP=false,isDona=false;
+let uid=null,PRIV=null,AT=[],PL={},PMETA=null,loadedP=false,isDona=false,temPriv=false;
 let atSub='minhas',atF={v:'semana',area:'',q:''},plF={canal:'',q:''},semTab='ativ';
 const ST_AT=['A fazer','Fazendo','Feito'],AREAS=['Assessorias','Marketing','Geral'];
 const CANAIS=['Blog','Reels','YouTube','LinkedIn','Estático','Pinterest','Stories'];
@@ -613,7 +618,8 @@ function bindRows2(root){
 
 function renderSemana(){
  const av=$('#aviso'),box=$('#semana');if(!av||!box)return;
- if(!isDona||!PRIV){av.innerHTML='';box.innerHTML='';return}
+ if(!temPriv||!PRIV){av.innerHTML='';box.innerHTML='';return}
+ if(!isDona)semTab='ativ';
  const si=semIni(),sf=semFim(),IT=itens();
  const atHoje=AT.filter(a=>a.prazo===hoje&&a.status!=='Feito').length,atAtr=AT.filter(atLate).length;
  const plSem=IT.filter(i=>i.data>=si&&i.data<=sf),plPend=plSem.filter(i=>i.status!=='Feito').length,plAtr=IT.filter(i=>itLate(i)&&i.data<si).length;
@@ -648,7 +654,7 @@ function renderSemana(){
   `<a class="addl" href="#atividades" id="goPl">Ver o plano completo</a>`}
  }
  box.innerHTML=`<div class="semh"><b>Minha semana</b><span class="sb">${fdc(si)} a ${fdc(sf)} · só você vê</span></div>
- <div class="seg" id="semSeg"><button data-t="ativ" class="${semTab==='ativ'?'on':''}">Atividades (${wAt.filter(a=>a.status!=='Feito').length})</button><button data-t="plano" class="${semTab==='plano'?'on':''}">Marketing (${plPend})</button></div>${body}`;
+ <div class="seg" id="semSeg"><button data-t="ativ" class="${semTab==='ativ'?'on':''}">Atividades (${wAt.filter(a=>a.status!=='Feito').length})</button>${isDona?`<button data-t="plano" class="${semTab==='plano'?'on':''}">Marketing (${plPend})</button>`:''}</div>${body}`;
  box.querySelectorAll('#semSeg button').forEach(b=>b.onclick=()=>{semTab=b.dataset.t;renderSemana()});
  const sa=$('#semAdd');if(sa)sa.onclick=()=>formAt(null);
  ['#goPl','#goPlA','#goPlR'].forEach(s=>{const g=$(s);if(g)g.onclick=()=>{atSub='plano'}});
@@ -656,9 +662,10 @@ function renderSemana(){
 }
 
 function vAtiv(){
- if(!isDona){$('#main').innerHTML='<div class="empty">Esta área é pessoal.</div>';return}
+ if(!temPriv){$('#main').innerHTML='<div class="empty">Esta área é pessoal.</div>';return}
+ if(!isDona)atSub='minhas';
  if(!loadedP){$('#main').innerHTML='<div class="empty">Carregando…</div>';return}
- const tabs=[['minhas','Minhas atividades'],['plano','Marketing'],['bib','Biblioteca de conteúdo']];
+ const tabs=isDona?[['minhas','Minhas atividades'],['plano','Marketing'],['bib','Biblioteca de conteúdo']]:[['minhas','Minhas atividades']];
  $('#main').innerHTML=`<div class="title"><h2>Atividades</h2><div class="row" id="atBtns"></div></div>
  <div class="stabs">${tabs.map(([k,l])=>`<button data-s="${k}" class="${atSub===k?'on':''}">${l}</button>`).join('')}</div><div id="atBody"></div>`;
  document.querySelectorAll('.stabs button').forEach(b=>b.onclick=()=>{atSub=b.dataset.s;vAtiv()});
@@ -814,7 +821,7 @@ async function importPlano(file){
   toast(`Plano importado: ${n} semanas`)}catch(e){toast(e&&e.code==='quota_exceeded'?'Limite de armazenamento atingido':'A importação parou na semana '+(n+1)+'. Tente de novo')}
 }
 function initPriv(){
- if(!isDona||!uid)return;
+ if(!temPriv||!uid)return;
  try{PRIV=db.doc('data/users/'+uid+'/home')}catch(e){PRIV=null;return}
  const nv=$('#navAt');if(nv)nv.hidden=false;
  let got=0;const done=()=>{if(++got>=2){loadedP=true}const h=location.hash.slice(1)||'painel';if(h==='painel')renderSemana();else if(h==='atividades')render()};
@@ -828,7 +835,7 @@ function initPriv(){
  db=await claude.use('db');user=await claude.use('user');
  if(!db){clearTimeout(tm);$('#main').innerHTML='<div class="empty">Entre na sua conta para ver os dados.</div>';return}
  canEdit=user?!!user.isOwner():false;$('#bNova').hidden=!canEdit;
- isDona=canEdit;try{uid=isDona&&user&&user.id?await user.id():null}catch(e){uid=null}initPriv();
+ isDona=canEdit;temPriv=isDona||!!window.__FB;try{uid=temPriv&&user&&user.id?await user.id():null}catch(e){uid=null}initPriv();
  
  db.collection('assessorias').onSnapshot(s=>{A=s.docs.map(d=>Object.assign({_id:d.id},d.data()));loaded.a=true;clearTimeout(tm);render()},e=>{$('#main').innerHTML='<div class="empty">Erro ao carregar assessorias.</div>'});
  db.collection('clientes').onSnapshot(s=>{C={};s.docs.forEach(d=>C[d.id]=d.data());loaded.c=true;if(loaded.a)render()},()=>{});
